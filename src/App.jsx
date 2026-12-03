@@ -1,12 +1,7 @@
-
 import { useState } from "react";
 import {
-  Apple,
   ArrowRight,
   ArrowUpRight,
-  Banana,
-  Bean,
-  Carrot,
   Headset,
   Leaf,
   Plus,
@@ -15,51 +10,8 @@ import {
   Sparkles,
   Truck,
   UsersRound,
-  Wheat,
 } from "lucide-react";
-
-const products = [
-  {
-    id: 1,
-    name: "Fresh Tomatoes",
-    category: "Fresh vegetables",
-    price: 1300,
-    unit: "per basket",
-    Icon: Carrot,
-    color: "tomato",
-    badge: "Popular",
-  },
-  {
-    id: 2,
-    name: "Sweet Bananas",
-    category: "Fresh fruits",
-    price: 1500,
-    unit: "per bunch",
-    Icon: Banana,
-    color: "banana",
-    badge: "Fresh pick",
-  },
-  {
-    id: 3,
-    name: "Green Spinach",
-    category: "Leafy greens",
-    price: 800,
-    unit: "per bundle",
-    Icon: Leaf,
-    color: "spinach",
-    badge: "",
-  },
-  {
-    id: 4,
-    name: "Red Beans",
-    category: "Grains & beans",
-    price: 2000,
-    unit: "per kilogram",
-    Icon: Bean,
-    color: "beans",
-    badge: "Best value",
-  },
-];
+import { useProducts } from "./features/products/useProducts";
 
 const features = [
   {
@@ -84,31 +36,72 @@ const features = [
   },
 ];
 
+const categories = ["All", "Fruits", "Vegetables", "Pantry"];
+
+const fruitKeywords = [
+  "apple", "banana", "orange", "mango", "grape",
+  "watermelon", "lemon", "strawberry", "avocado",
+  "pineapple", "pear", "peach", "kiwi",
+];
+
+const vegetableKeywords = [
+  "tomato", "spinach", "carrot", "potato", "onion",
+  "cabbage", "broccoli", "cucumber", "pepper",
+  "lettuce", "garlic", "eggplant", "zucchini",
+];
+
 function formatPrice(price) {
-  return `RWF ${price.toLocaleString("en-US")}`;
+  return new Intl.NumberFormat("en-US", {
+    style: "currency",
+    currency: "USD",
+  }).format(price);
+}
+
+function getProductGroup(product) {
+  const searchableText = [
+    product.title,
+    ...(product.tags || []),
+  ]
+    .join(" ")
+    .toLowerCase();
+
+  if (
+    fruitKeywords.some((keyword) =>
+      searchableText.includes(keyword)
+    )
+  ) {
+    return "Fruits";
+  }
+
+  if (
+    vegetableKeywords.some((keyword) =>
+      searchableText.includes(keyword)
+    )
+  ) {
+    return "Vegetables";
+  }
+
+  return "Pantry";
 }
 
 function App() {
   const [cartCount, setCartCount] = useState(0);
   const [activeCategory, setActiveCategory] = useState("All");
 
-  const categories = ["All", "Fruits", "Vegetables", "Grains & beans"];
+  const {
+    data: products = [],
+    isLoading,
+    isError,
+    error,
+    refetch,
+  } = useProducts();
 
   const filteredProducts = products.filter((product) => {
-    if (activeCategory === "All") return true;
-
-    if (activeCategory === "Fruits") {
-      return product.category === "Fresh fruits";
+    if (activeCategory === "All") {
+      return true;
     }
 
-    if (activeCategory === "Vegetables") {
-      return (
-        product.category === "Fresh vegetables" ||
-        product.category === "Leafy greens"
-      );
-    }
-
-    return product.category === "Grains & beans";
+    return getProductGroup(product) === activeCategory;
   });
 
   return (
@@ -263,55 +256,85 @@ function App() {
             ))}
           </div>
 
-          <div className="product-grid">
-            {filteredProducts.map((product) => {
-              const Icon = product.Icon;
+          {isLoading && (
+            <div className="product-state" role="status">
+              <p>Loading fresh products...</p>
+            </div>
+          )}
 
-              return (
-                <article className="product-card" key={product.id}>
-                  <div className={`product-image ${product.color}`}>
-                    {product.badge && (
-                      <span className="product-badge">
-                        {product.badge}
-                      </span>
-                    )}
+          {isError && (
+            <div className="product-state product-error" role="alert">
+              <h3>We couldn't load the products.</h3>
+              <p>
+                {error?.message || "Something went wrong. Please try again."}
+              </p>
+              <button
+                className="retry-button"
+                type="button"
+                onClick={() => refetch()}
+              >
+                Try again
+              </button>
+            </div>
+          )}
 
-                    <Icon
-                      className="product-icon"
-                      size={76}
-                      strokeWidth={1.3}
-                    />
-                  </div>
+          {!isLoading && !isError && filteredProducts.length === 0 && (
+            <div className="product-state">
+              <p>No products found in this category.</p>
+            </div>
+          )}
 
-                  <div className="product-details">
-                    <span className="product-category">
-                      {product.category}
-                    </span>
+          {!isLoading && !isError && filteredProducts.length > 0 && (
+            <div className="product-grid">
+              {filteredProducts.map((product) => {
+                const image = product.thumbnail || product.images?.[0];
 
-                    <h3>{product.name}</h3>
+                return (
+                  <article className="product-card" key={product.id}>
+                    <div className="product-image">
+                      {product.discountPercentage > 0 && (
+                        <span className="product-badge">
+                          {Math.round(product.discountPercentage)}% OFF
+                        </span>
+                      )}
 
-                    <div className="product-bottom">
-                      <div>
-                        <strong>{formatPrice(product.price)}</strong>
-                        <small>{product.unit}</small>
-                      </div>
-
-                      <button
-                        className="add-button"
-                        type="button"
-                        aria-label={`Add ${product.name} to cart`}
-                        onClick={() =>
-                          setCartCount((count) => count + 1)
-                        }
-                      >
-                        <Plus size={19} strokeWidth={2.2} />
-                      </button>
+                      <img
+                        src={image}
+                        alt={product.title}
+                        loading="lazy"
+                      />
                     </div>
-                  </div>
-                </article>
-              );
-            })}
-          </div>
+
+                    <div className="product-details">
+                      <span className="product-category">
+                        {getProductGroup(product)}
+                      </span>
+
+                      <h3>{product.title}</h3>
+
+                      <div className="product-bottom">
+                        <div>
+                          <strong>{formatPrice(product.price)}</strong>
+                          <small>Per item</small>
+                        </div>
+
+                        <button
+                          className="add-button"
+                          type="button"
+                          aria-label={`Add ${product.title} to cart`}
+                          onClick={() =>
+                            setCartCount((count) => count + 1)
+                          }
+                        >
+                          <Plus size={19} strokeWidth={2.2} />
+                        </button>
+                      </div>
+                    </div>
+                  </article>
+                );
+              })}
+            </div>
+          )}
         </section>
 
         <section className="market-banner">
