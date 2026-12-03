@@ -14,6 +14,8 @@ const store = configureStore({
     ui: uiReducer,
   },
 
+  devTools: true,
+
   preloadedState: {
     cart: {
       items: loadCartItems(),
