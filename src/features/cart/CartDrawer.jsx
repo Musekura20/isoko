@@ -1,4 +1,3 @@
-
 import { useEffect, useRef, useState } from "react";
 import { useDispatch, useSelector } from "react-redux";
 import {
@@ -41,7 +40,10 @@ function formatPrice(price) {
 
 function CartDrawer() {
   const dispatch = useDispatch();
+
+  const dialogRef = useRef(null);
   const closeButtonRef = useRef(null);
+  const previousFocusRef = useRef(null);
 
   const [couponCode, setCouponCode] = useState("");
 
@@ -60,14 +62,49 @@ function CartDrawer() {
   useEffect(() => {
     if (!isCartOpen) return;
 
+    previousFocusRef.current = document.activeElement;
+
     const previousOverflow = document.body.style.overflow;
 
     document.body.style.overflow = "hidden";
+
     closeButtonRef.current?.focus();
 
     function handleKeyDown(event) {
       if (event.key === "Escape") {
         dispatch(closeCart());
+        return;
+      }
+
+      if (event.key !== "Tab") return;
+
+      const focusableElements =
+        dialogRef.current?.querySelectorAll(
+          'button:not([disabled]), input:not([disabled]), a[href], select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])'
+        );
+
+      if (!focusableElements?.length) return;
+
+      const firstElement = focusableElements[0];
+      const lastElement =
+        focusableElements[focusableElements.length - 1];
+
+      if (event.shiftKey) {
+        if (
+          document.activeElement === firstElement ||
+          !dialogRef.current.contains(document.activeElement)
+        ) {
+          event.preventDefault();
+          lastElement.focus();
+        }
+      } else {
+        if (
+          document.activeElement === lastElement ||
+          !dialogRef.current.contains(document.activeElement)
+        ) {
+          event.preventDefault();
+          firstElement.focus();
+        }
       }
     }
 
@@ -76,6 +113,10 @@ function CartDrawer() {
     return () => {
       document.body.style.overflow = previousOverflow;
       window.removeEventListener("keydown", handleKeyDown);
+
+      if (previousFocusRef.current?.isConnected) {
+        previousFocusRef.current.focus();
+      }
     };
   }, [isCartOpen, dispatch]);
 
@@ -96,14 +137,19 @@ function CartDrawer() {
         className="cart-overlay"
         type="button"
         aria-label="Close shopping cart"
+        aria-hidden="true"
+        tabIndex={-1}
         onClick={() => dispatch(closeCart())}
       />
 
       <aside
+        ref={dialogRef}
         className="cart-drawer"
         role="dialog"
         aria-modal="true"
         aria-labelledby="cart-title"
+        aria-describedby="cart-description"
+        tabIndex={-1}
       >
         <div className="cart-drawer-header">
           <div>
@@ -113,9 +159,13 @@ function CartDrawer() {
 
             <h2 id="cart-title">My Cart</h2>
 
-            <p>
+            <p id="cart-description" aria-live="polite">
               {itemCount} {itemCount === 1 ? "item" : "items"} in your cart
             </p>
+
+            <span className="sr-only" aria-live="polite">
+              Your cart contains {itemCount} items.
+            </span>
           </div>
 
           <button
@@ -156,7 +206,7 @@ function CartDrawer() {
                   <img
                     className="cart-item-image"
                     src={item.thumbnail}
-                    alt={item.title}
+                    alt=""
                   />
 
                   <div className="cart-item-details">
@@ -165,7 +215,10 @@ function CartDrawer() {
                     <strong>{formatPrice(item.price)}</strong>
 
                     <div className="cart-item-actions">
-                      <div className="quantity-control">
+                      <div
+                        className="quantity-control"
+                        aria-label={`Quantity controls for ${item.title}`}
+                      >
                         <button
                           type="button"
                           aria-label={`Decrease ${item.title} quantity`}
@@ -177,7 +230,9 @@ function CartDrawer() {
                           <Minus size={14} />
                         </button>
 
-                        <span>{item.quantity}</span>
+                        <span aria-label={`Quantity: ${item.quantity}`}>
+                          {item.quantity}
+                        </span>
 
                         <button
                           type="button"

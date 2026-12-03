@@ -1408,3 +1408,8 @@ a {
     padding: 16px 18px 20px;
   }
 }
+
+.cart-close-button:focus {
+  outline: 3px solid var(--gold);
+  outline-offset: 4px;
+}
