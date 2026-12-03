@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { useDispatch, useSelector } from "react-redux";
 import {
   ArrowRight,
   ArrowUpRight,
@@ -11,7 +12,13 @@ import {
   Truck,
   UsersRound,
 } from "lucide-react";
+
 import { useProducts } from "./features/products/useProducts";
+import { addToCart } from "./features/cart/cartSlice";
+import { selectCartItemCount } from "./features/cart/cartSelectors";
+
+import { openCart } from "./features/cart/uiSlice";
+import CartDrawer from "./features/cart/CartDrawer";
 
 const features = [
   {
@@ -39,15 +46,35 @@ const features = [
 const categories = ["All", "Fruits", "Vegetables", "Pantry"];
 
 const fruitKeywords = [
-  "apple", "banana", "orange", "mango", "grape",
-  "watermelon", "lemon", "strawberry", "avocado",
-  "pineapple", "pear", "peach", "kiwi",
+  "apple",
+  "banana",
+  "orange",
+  "mango",
+  "grape",
+  "watermelon",
+  "lemon",
+  "strawberry",
+  "avocado",
+  "pineapple",
+  "pear",
+  "peach",
+  "kiwi",
 ];
 
 const vegetableKeywords = [
-  "tomato", "spinach", "carrot", "potato", "onion",
-  "cabbage", "broccoli", "cucumber", "pepper",
-  "lettuce", "garlic", "eggplant", "zucchini",
+  "tomato",
+  "spinach",
+  "carrot",
+  "potato",
+  "onion",
+  "cabbage",
+  "broccoli",
+  "cucumber",
+  "pepper",
+  "lettuce",
+  "garlic",
+  "eggplant",
+  "zucchini",
 ];
 
 function formatPrice(price) {
@@ -58,26 +85,15 @@ function formatPrice(price) {
 }
 
 function getProductGroup(product) {
-  const searchableText = [
-    product.title,
-    ...(product.tags || []),
-  ]
+  const searchableText = [product.title, ...(product.tags || [])]
     .join(" ")
     .toLowerCase();
 
-  if (
-    fruitKeywords.some((keyword) =>
-      searchableText.includes(keyword)
-    )
-  ) {
+  if (fruitKeywords.some((keyword) => searchableText.includes(keyword))) {
     return "Fruits";
   }
 
-  if (
-    vegetableKeywords.some((keyword) =>
-      searchableText.includes(keyword)
-    )
-  ) {
+  if (vegetableKeywords.some((keyword) => searchableText.includes(keyword))) {
     return "Vegetables";
   }
 
@@ -85,8 +101,11 @@ function getProductGroup(product) {
 }
 
 function App() {
-  const [cartCount, setCartCount] = useState(0);
   const [activeCategory, setActiveCategory] = useState("All");
+
+  const dispatch = useDispatch();
+
+  const cartCount = useSelector(selectCartItemCount);
 
   const {
     data: products = [],
@@ -104,12 +123,15 @@ function App() {
     return getProductGroup(product) === activeCategory;
   });
 
+  function handleAddToCart(product) {
+    dispatch(addToCart(product));
+    dispatch(openCart());
+  }
+
   return (
     <div className="site-wrapper">
       <div className="announcement-bar">
-        <p>
-          Fresh choices, fair prices. Welcome to your local market!
-        </p>
+        <p>Fresh choices, fair prices. Welcome to your local market!</p>
       </div>
 
       <header className="site-header">
@@ -122,13 +144,19 @@ function App() {
           </a>
 
           <nav className="main-nav" aria-label="Main navigation">
-            <a className="nav-active" href="#home">Home</a>
+            <a className="nav-active" href="#home">
+              Home
+            </a>
             <a href="#products">Shop</a>
             <a href="#why-isoko">Why Isoko</a>
             <a href="#footer">Contact</a>
           </nav>
 
-          <button className="cart-button" type="button">
+          <button
+            className="cart-button"
+            type="button"
+            onClick={() => dispatch(openCart())}
+          >
             <ShoppingBag size={17} strokeWidth={1.9} />
             <span>My Cart</span>
             <span className="cart-count">{cartCount}</span>
@@ -153,8 +181,8 @@ function App() {
             </h1>
 
             <p className="hero-description">
-              Discover fresh local produce and everyday essentials.
-              Everything you love, all in one convenient market.
+              Discover fresh local produce and everyday essentials. Everything
+              you love, all in one convenient market.
             </p>
 
             <div className="hero-actions">
@@ -228,9 +256,7 @@ function App() {
               <h2>
                 Fresh from the market<span>.</span>
               </h2>
-              <p>
-                Everyday favourites, carefully selected for you.
-              </p>
+              <p>Everyday favourites, carefully selected for you.</p>
             </div>
 
             <a className="view-all-link" href="#products">
@@ -298,11 +324,7 @@ function App() {
                         </span>
                       )}
 
-                      <img
-                        src={image}
-                        alt={product.title}
-                        loading="lazy"
-                      />
+                      <img src={image} alt={product.title} loading="lazy" />
                     </div>
 
                     <div className="product-details">
@@ -322,9 +344,7 @@ function App() {
                           className="add-button"
                           type="button"
                           aria-label={`Add ${product.title} to cart`}
-                          onClick={() =>
-                            setCartCount((count) => count + 1)
-                          }
+                          onClick={() => handleAddToCart(product)}
                         >
                           <Plus size={19} strokeWidth={2.2} />
                         </button>
@@ -339,13 +359,11 @@ function App() {
 
         <section className="market-banner">
           <div>
-            <span className="section-eyebrow">
-              YOUR MARKET, YOUR WAY
-            </span>
+            <span className="section-eyebrow">YOUR MARKET, YOUR WAY</span>
             <h2>Good things are closer than you think.</h2>
             <p>
-              Explore everyday essentials and discover the joy of
-              shopping local.
+              Explore everyday essentials and discover the joy of shopping
+              local.
             </p>
           </div>
 
@@ -368,9 +386,7 @@ function App() {
               </span>
             </a>
 
-            <p>
-              Your favourite local products, all in one market.
-            </p>
+            <p>Your favourite local products, all in one market.</p>
           </div>
 
           <div className="footer-message">
@@ -384,6 +400,7 @@ function App() {
           <span>Made with care in Rwanda.</span>
         </div>
       </footer>
+      <CartDrawer />
     </div>
   );
 }
